@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>After 2026</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background-color: #000000;
+      color: #ffffff;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overflow: hidden;
+      height: 100vh;
+      width: 100vw;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    #canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    #text-container {
+      position: relative;
+      z-index: 2;
+      text-align: center;
+      padding: 20px;
+      max-width: 90%;
+      pointer-events: none;
+    }
+
+    .message {
+      font-size: clamp(1.6rem, 4.5vw, 2.8rem);
+      font-weight: 300;
+      letter-spacing: 0.05em;
+      color: #ffd6e0;
+      opacity: 0;
+      transform: translateY(15px);
+      transition: opacity 1s ease, transform 1s ease;
+      text-shadow: 0 0 22px rgba(255, 105, 180, 0.55);
+    }
+
+    .message.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .message.hidden {
+      opacity: 0;
+      transform: translateY(-15px);
+    }
+
+    #heart-text {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.9);
+      z-index: 3;
+      font-size: clamp(2.2rem, 8vw, 4.5rem);
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      color: #ffe4ec;
+      text-shadow: 0 0 25px rgba(255, 105, 180, 0.9), 0 0 50px rgba(255, 133, 161, 0.6);
+      opacity: 0;
+      transition: opacity 1.8s ease, transform 1.8s ease;
+      pointer-events: none;
+    }
+
+    #heart-text.visible {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+
+    #hint {
+      position: absolute;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 2;
+      font-size: 0.85rem;
+      color: rgba(255, 192, 203, 0.45);
+      opacity: 0;
+      transition: opacity 1.5s ease;
+      pointer-events: none;
+      letter-spacing: 0.04em;
+    }
+
+    #hint.visible {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="canvas"></canvas>
+
+  <div id="text-container">
+    <div id="message" class="message"></div>
+  </div>
+
+  <div id="heart-text">AS</div>
+
+  <div id="hint">Kursorla (və ya barmaqla) ürəyə toxun</div>
+
+  <script>
+    // 1-ci, 2-ci və 3-cü səhifədəki yazılar
+    const messages = [
+      "After 2026,",
+      "I still love you, Karrr tanemmm",
+      "Yaxşıki varsan və mənə yarsannn"
+    ];
+
+    const messageEl = document.getElementById("message");
+    const heartTextEl = document.getElementById("heart-text");
+    const hintEl = document.getElementById("hint");
+    let currentMsgIndex = 0;
+
+    function playIntroMessages(onComplete) {
+      if (currentMsgIndex >= messages.length) {
+        onComplete();
+        return;
+      }
+
+      messageEl.textContent = messages[currentMsgIndex];
+      messageEl.classList.remove("hidden");
+      messageEl.classList.add("visible");
+
+      setTimeout(() => {
+        messageEl.classList.remove("visible");
+        messageEl.classList.add("hidden");
+
+        setTimeout(() => {
+          currentMsgIndex++;
+          playIntroMessages(onComplete);
+        }, 1000); // Yazının itmə müddəti (1 san)
+      }, 2800); // Yazının ekranda qalma müddəti (2.8 san)
+    }
+
+    // 4-cü səhifə: Ürək zərrəcik animasiyası
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+
+    let width, height, scale;
+    let particles = [];
+    let animationStarted = false;
+    let revealProgress = 0;
+    let time = 0;
+
+    const mouse = { x: -9999, y: -9999, active: false };
+
+    function resize() {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+      scale = Math.min(width, height) / 42;
+      initParticles();
+    }
+
+    function getHeartPoint(t) {
+      const x = 16 * Math.pow(Math.sin(t), 3);
+      const y = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+      return { x, y };
+    }
+
+    class Particle {
+      constructor(t) {
+        this.t = t;
+        const pos = getHeartPoint(t);
+
+        const spread = (Math.random() - 0.5) * (Math.random() * 2.2);
+        this.baseX = pos.x + spread;
+        this.baseY = pos.y + spread;
+
+        this.x = width / 2 + (Math.random() - 0.5) * width * 0.8;
+        this.y = height / 2 + (Math.random() - 0.5) * height * 0.8;
+
+        this.vx = 0;
+        this.vy = 0;
+        this.size = Math.random() * 1.8 + 0.5;
+
+        const colors = [
+          "rgba(255, 105, 180, ",
+          "rgba(255, 133, 161, ",
+          "rgba(255, 182, 193, ",
+          "rgba(232, 93, 138, ",
+          "rgba(255, 220, 230, "
+        ];
+        this.colorPrefix = colors[Math.floor(Math.random() * colors.length)];
+        this.alpha = Math.random() * 0.7 + 0.3;
+        this.ease = 0.04 + Math.random() * 0.04;
+      }
+
+      update(beatScale) {
+        const normalizedT = this.t / (Math.PI * 2);
+        if (normalizedT > revealProgress) return;
+
+        const targetX = width / 2 + this.baseX * scale * beatScale;
+        const targetY = height / 2 + this.baseY * scale * beatScale;
+
+        let dx = targetX - this.x;
+        let dy = targetY - this.y;
+
+        if (mouse.active) {
+          const mdx = this.x - mouse.x;
+          const mdy = this.y - mouse.y;
+          const dist = Math.sqrt(mdx * mdx + mdy * mdy);
+          const maxDist = 110;
+
+          if (dist < maxDist && dist > 0) {
+            const force = (maxDist - dist) / maxDist;
+            this.vx += (mdx / dist) * force * 4.5;
+            this.vy += (mdy / dist) * force * 4.5;
+          }
+        }
+
+        this.vx += dx * this.ease;
+        this.vy += dy * this.ease;
+        this.vx *= 0.82;
+        this.vy *= 0.82;
+
+        this.x += this.vx;
+        this.y += this.vy;
+      }
+
+      draw() {
+        const normalizedT = this.t / (Math.PI * 2);
+        if (normalizedT > revealProgress) return;
+
+        ctx.fillStyle = this.colorPrefix + this.alpha + ")";
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    function initParticles() {
+      particles = [];
+      const count = 4200;
+      for (let i = 0; i < count; i++) {
+        const t = (i / count) * Math.PI * 2;
+        particles.push(new Particle(t));
+      }
+    }
+
+    function animate() {
+      ctx.fillStyle = "rgba(0, 0, 0, 0.25)";
+      ctx.fillRect(0, 0, width, height);
+
+      if (animationStarted) {
+        if (revealProgress < 1) {
+          revealProgress += 0.008;
+        } else {
+          heartTextEl.classList.add("visible");
+          hintEl.classList.add("visible");
+        }
+
+        time += 0.03;
+        const beatScale = 1 + Math.sin(time * 2) * 0.025 + Math.sin(time * 4) * 0.01;
+
+        for (let i = 0; i < particles.length; i++) {
+          particles[i].update(beatScale);
+          particles[i].draw();
+        }
+      }
+
+      requestAnimationFrame(animate);
+    }
+
+    window.addEventListener("mousemove", (e) => {
+      mouse.x = e.clientX;
+      mouse.y = e.clientY;
+      mouse.active = true;
+    });
+    window.addEventListener("mouseleave", () => {
+      mouse.active = false;
+    });
+    window.addEventListener("touchmove", (e) => {
+      mouse.x = e.touches[0].clientX;
+      mouse.y = e.touches[0].clientY;
+      mouse.active = true;
+    }, { passive: true });
+    window.addEventListener("touchend", () => {
+      mouse.active = false;
+    });
+    window.addEventListener("resize", resize);
+
+    resize();
+    animate();
+    playIntroMessages(() => {
+      animationStarted = true;
+    });
+  </script>
+</body>
+</html>
